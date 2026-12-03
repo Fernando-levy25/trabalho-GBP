@@ -8,6 +8,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum
 from ipaddress import ip_network
+from prevencao_loops import verificar_loop, validar_anuncio
 
 from cadastro_as import ErroAS, GerenciadorAS
 from atributos_rota import Anuncio, LOCAL_PREF_PADRAO, MED_PADRAO, Rota
@@ -71,6 +72,7 @@ class ResultadoEntrega(Enum):
     REJEITADA_LOOP = "rejeitada por loop"
     IGNORADA = "ignorada"
     MELHOR_ROTA_TROCADA = "melhor rota trocada"
+    REJEITADA_INVALIDO = "rejeitada por inválido"
 
 
 @dataclass(frozen=True)
@@ -94,6 +96,7 @@ class Entrega:
     resultado: ResultadoEntrega
     melhor_antes: Rota | None
     melhor_depois: Rota | None
+    motivo: str | None = None
 
 
 @dataclass(frozen=True)
@@ -205,26 +208,30 @@ class RedeBGP:
     def _entregar(self, mensagem: Mensagem) -> Entrega:
         asn, prefixo = mensagem.destinatario, mensagem.prefixo
         antes = self.melhor_rota(asn, prefixo)
-        resultado = self._atualizar_adj_rib_in(mensagem)
+        resultado, motivo = self._atualizar_adj_rib_in(mensagem)
         self._selecionar(asn, prefixo)
         depois = self.melhor_rota(asn, prefixo)
         if resultado is ResultadoEntrega.ACEITA and not _mesma_escolha(antes, depois):
             resultado = ResultadoEntrega.MELHOR_ROTA_TROCADA
-        return Entrega(mensagem, resultado, antes, depois)
+        return Entrega(mensagem, resultado, antes, depois, motivo)
 
-    def _atualizar_adj_rib_in(self, mensagem: Mensagem) -> ResultadoEntrega:
+    def _atualizar_adj_rib_in(self, mensagem: Mensagem) -> tuple[ResultadoEntrega, str | None]:
         """Toda mensagem substitui a rota anterior do vizinho (retirada implícita)."""
         tabela = self.estado(mensagem.destinatario).adj_rib_in.setdefault(
             mensagem.remetente, {})
         anterior = tabela.pop(mensagem.prefixo, None)
-        # Parte 6: o próprio ASN no AS_PATH indica que o anúncio deu a volta.
-        if mensagem.destinatario in mensagem.as_path:
-            return ResultadoEntrega.REJEITADA_LOOP
+        # Parte 6: loop detectado -> rejeita e guarda o motivo.
+        motivo = verificar_loop(mensagem.destinatario, mensagem.as_path)
+        if motivo is not None:
+            return ResultadoEntrega.REJEITADA_LOOP, motivo
         if mensagem.anuncio is not None:
+            motivo = validar_anuncio(mensagem.remetente, mensagem.as_path)
+            if motivo is not None:
+                return ResultadoEntrega.REJEITADA_INVALIDO, motivo
             tabela[mensagem.prefixo] = mensagem.anuncio
         if mensagem.anuncio == anterior:
-            return ResultadoEntrega.IGNORADA
-        return ResultadoEntrega.ACEITA
+            return ResultadoEntrega.IGNORADA, None
+        return ResultadoEntrega.ACEITA, None
 
     def _reavaliar(self, asn: int, prefixos: Iterable[str]) -> None:
         """Refaz a seleção dos prefixos afetados e anuncia o que tiver mudado."""

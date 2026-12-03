@@ -75,3 +75,10 @@ try:
 except ErroAS as erro:
     print("Erro:", erro)
 ```
+## Parte 6 — Prevenção de loops e validação
+
+- **Loop:** o anúncio é rejeitado se o próprio ASN aparecer no `AS_PATH` recebido (`verificar_loop`, em `prevencao_loops.py`).
+- **Inválido:** o anúncio é rejeitado se o `AS_PATH` não começar pelo vizinho que enviou (`validar_anuncio`). Nesse caso o resultado é `ResultadoEntrega.REJEITADA_INVALIDO`.
+- **Motivo:** cada rejeição guarda uma mensagem em `Entrega.motivo`. Nos demais casos, `motivo` é `None`.
+- **Retirada (WITHDRAW):** não passa pela validação, porque não tem `AS_PATH`.
+- **Simplificação:** só o primeiro AS é validado. Não há checagem de ASNs reservados nem de tamanho máximo do caminho.
