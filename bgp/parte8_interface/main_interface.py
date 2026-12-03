@@ -1,15 +1,5 @@
-"""Menu de terminal da interface BGP (Parte 8).
-
-Execute:
-
-    python3 main_interface.py
-
-O cenário de exemplo (AS 100 – AS 200 – AS 300, com o prefixo
-192.168.1.0/24 anunciado pelo AS 100) já é carregado na abertura.
-"""
-
-from cadastro_as import ErroAS
-from interface_bgp import InterfaceBGP
+from bgp.parte1_cadastro_as.cadastro_as import ErroAS
+from bgp.parte8_interface.interface_bgp import InterfaceBGP
 
 MENU = """
 ================ Simulador BGP — Interface ================
@@ -55,7 +45,6 @@ def mostrar_relatorio(painel: InterfaceBGP, relatorio) -> None:
 
 
 def executar(opcao: str, painel: InterfaceBGP) -> bool:
-    """Executa uma opção do menu. Devolve False quando o usuário sai."""
     if opcao == "0":
         return False
 

@@ -86,11 +86,7 @@ class PropagadorBGP:
         return historico_propagacao
 
 
-# =====================================================================
-# DEMONSTRAÇÃO (Cenário de teste sugerido no roteiro: AS 100 -> 200 -> 300)
-# =====================================================================
 if __name__ == "__main__":
-    # Estrutura simulando o que virá dos Integrantes 1 e 2
     rede_as = {
         100: {"asn": 100, "vizinhos": [200], "rotas_aprendidas": []},
         200: {"asn": 200, "vizinhos": [100, 300], "rotas_aprendidas": []},

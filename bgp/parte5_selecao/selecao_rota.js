@@ -1,13 +1,3 @@
-
-// Tarefa 5 — Seleção da melhor rota BGP
-
-// Critérios didáticos:
-// 1. Maior LOCAL_PREF
-// 2. Menor AS_PATH
-// 3. Menor MED (quando vier do mesmo AS vizinho)
-// 4. NEXT_HOP alcançável
-// 5. Em empate, mantém a primeira rota
-
 function asPathLength(route) {
 return Array.isArray(route.asPath)
     ? route.asPath.length
@@ -24,12 +14,10 @@ function compareRoutes(a, b) {
 const prefA = Number.isFinite(a.localPref) ? a.localPref : 100;
 const prefB = Number.isFinite(b.localPref) ? b.localPref : 100;
 
-  // 1. Maior LOCAL_PREF
 if (prefA !== prefB) {
     return prefA > prefB ? -1 : 1;
 }
 
-  // 2. Menor AS_PATH
 const lengthA = asPathLength(a);
 const lengthB = asPathLength(b);
 
@@ -37,7 +25,6 @@ if (lengthA !== lengthB) {
     return lengthA < lengthB ? -1 : 1;
 }
 
-  // 3. Menor MED, se o AS vizinho for o mesmo
 const sameNeighbor = neighborAS(a) === neighborAS(b);
 
 if (
@@ -49,7 +36,6 @@ if (
     return a.med < b.med ? -1 : 1;
 }
 
-  // 4. NEXT_HOP alcançável
 const reachableA = a.nextHopReachable !== false;
 const reachableB = b.nextHopReachable !== false;
 
@@ -68,7 +54,6 @@ if (!Array.isArray(routes) || routes.length === 0) {
     };
     }
 
-  // Remove rotas cujo próximo salto não é alcançável
     const usable = routes.filter(
     route => route.nextHopReachable !== false
     );
@@ -94,7 +79,6 @@ for (let i = 1; i < usable.length; i++) {
     };
 }
 
-// Exemplo de teste
 const rotas = [
     {
     id: "A",

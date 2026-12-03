@@ -1,21 +1,13 @@
-"""Testes da interface e do fluxo completo (Parte 8).
-
-Execute:
-
-    python3 -m unittest test_interface -v
-"""
-
 import unittest
 
-from cadastro_as import ASNaoEncontradoError, ErroAS
-from interface_bgp import InterfaceBGP
-from prefixos_anuncios import PrefixoInvalidoError
+from bgp.parte1_cadastro_as.cadastro_as import ASNaoEncontradoError, ErroAS
+from bgp.parte8_interface.interface_bgp import InterfaceBGP
+from bgp.parte2_prefixos.prefixos_anuncios import PrefixoInvalidoError
 
 P = "192.168.1.0/24"
 
 
 class TestInterfaceBGP(unittest.TestCase):
-    """Cenário base: AS 100 – AS 200 – AS 300, prefixo anunciado por 100."""
 
     def setUp(self):
         self.ui = InterfaceBGP()
@@ -28,7 +20,6 @@ class TestInterfaceBGP(unittest.TestCase):
         self.ui.cadastrar_prefixo(P, 100)
         self.ui.anunciar(P, 100)
 
-    # ----- Visualizações -----
 
     def test_visao_geral_mostra_as_conexoes_e_prefixos(self):
         texto = self.ui.visao_geral()
@@ -49,9 +40,9 @@ class TestInterfaceBGP(unittest.TestCase):
     def test_tabela_rotas_mostra_a_rota_escolhida(self):
         texto = self.ui.tabela_rotas()
         self.assertIn(P, texto)
-        self.assertIn("local", texto)          # AS 100 origina o prefixo
-        self.assertIn("via AS 200", texto)     # AS 300 aprende por 200
-        self.assertIn("200 100", texto)        # AS_PATH visto pelo AS 300
+        self.assertIn("local", texto)
+        self.assertIn("via AS 200", texto)
+        self.assertIn("200 100", texto)
 
     def test_detalhar_rota_mostra_candidatas(self):
         texto = self.ui.detalhar_rota(300, P)
@@ -89,7 +80,6 @@ class TestInterfaceBGP(unittest.TestCase):
         self.assertIn("Prefixos: 1", texto)
         self.assertIn("Rejeitadas: 0", texto)
 
-    # ----- Loop e rejeição -----
 
     def test_enlace_extra_fecha_ciclo_e_gera_rejeicao_por_loop(self):
         self.ui.conectar(300, 100)
@@ -97,10 +87,8 @@ class TestInterfaceBGP(unittest.TestCase):
         texto = self.ui.anuncios_rejeitados()
         self.assertIn("rejeitada por loop", texto)
         self.assertIn("AS_PATH", texto)
-        # A rota direta (1 AS) passa a ser a melhor no AS 300.
         self.assertEqual(self.ui.bgp.melhor_rota(300, P).as_path, (100,))
 
-    # ----- Falhas e restauração -----
 
     def test_derrubar_e_restaurar_conexao(self):
         relatorio = self.ui.derrubar_conexao(200, 300)
@@ -111,7 +99,6 @@ class TestInterfaceBGP(unittest.TestCase):
         self.assertTrue(relatorio.convergiu)
         self.assertEqual(self.ui.bgp.melhor_rota(300, P).as_path, (200, 100))
 
-    # ----- Políticas -----
 
     def test_local_pref_muda_a_rota_escolhida(self):
         ui = InterfaceBGP()
@@ -122,7 +109,6 @@ class TestInterfaceBGP(unittest.TestCase):
         ui.cadastrar_prefixo(P, 100)
         ui.anunciar(P, 100)
 
-        # Empate: o desempate é o menor ASN do vizinho (200).
         self.assertEqual(ui.bgp.melhor_rota(400, P).vizinho, 200)
 
         relatorio = ui.alterar_local_pref(400, 300, 200)
@@ -134,7 +120,6 @@ class TestInterfaceBGP(unittest.TestCase):
         self.assertTrue(relatorio.convergiu)
         self.assertEqual(self.ui.bgp.melhor_rota(300, P).med, 50)
 
-    # ----- Retirada -----
 
     def test_retirar_anuncio_limpa_as_tabelas(self):
         relatorio = self.ui.retirar(P, 100)
@@ -143,7 +128,6 @@ class TestInterfaceBGP(unittest.TestCase):
             self.assertIsNone(self.ui.bgp.melhor_rota(asn, P))
         self.assertIn("retirado", self.ui.prefixos_texto())
 
-    # ----- Erros e recarga -----
 
     def test_erros_dos_modulos_chegam_a_interface(self):
         with self.assertRaises(ASNaoEncontradoError):

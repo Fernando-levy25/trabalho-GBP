@@ -1,10 +1,8 @@
-"""Parte 7: registro do que mudou nas tabelas de rotas após um evento."""
-
 from copy import deepcopy
 from dataclasses import dataclass
 from enum import Enum
 
-from motor_bgp_provisorio import (
+from bgp.parte3_propagacao.motor_bgp_provisorio import (
     Entrega,
     RedeBGP,
     Rota,
@@ -23,7 +21,6 @@ class TipoMudanca(Enum):
 
 @dataclass(frozen=True)
 class MudancaRota:
-    """Diferença na Loc-RIB de um AS para um prefixo."""
 
     asn: int
     prefixo: str
@@ -45,7 +42,6 @@ class RelatorioMudancas:
         return len(self.rodadas)
 
     def formatar(self) -> str:
-        """Texto completo: evento, mensagens por rodada e tabela antes/depois."""
         return "\n".join([
             f"Evento: {self.evento}",
             "",
@@ -76,14 +72,12 @@ class RelatorioMudancas:
 
 
 def tirar_snapshot(rede: RedeBGP) -> TabelasRotas:
-    """Copia as Loc-RIBs de todos os AS, sem referências às tabelas vivas."""
     return {sistema.asn: deepcopy(rede.estado(sistema.asn).loc_rib)
             for sistema in rede.cadastro.listar_as()}
 
 
 def comparar_com_atual(
         rede: RedeBGP, antes: TabelasRotas, causa: str) -> list[MudancaRota]:
-    """Lista as diferenças entre o snapshot e as tabelas atuais, por AS e prefixo."""
     depois = tirar_snapshot(rede)
     mudancas = []
     for asn in sorted(antes):
@@ -109,13 +103,12 @@ def _explicar(rede: RedeBGP, asn: int, prefixo: str,
     if antes is not None and depois is not None and antes.mesmo_caminho(depois):
         return _explicar_atributos(antes, depois)
     partes = []
-    preterida = None  # rota antiga, quando ela perdeu a seleção em vez de sumir
+    preterida = None
     if antes is not None and antes.vizinho is None:
         partes.append(f"AS {asn} deixou de originar o prefixo")
     elif antes is not None and antes.vizinho is not None:
         preterida = rede.rota_recebida(asn, antes.vizinho, prefixo)
         if preterida is None and _e_preferida(depois, antes):
-            # O vizinho só a retirou depois, em reação à troca deste AS.
             preterida = antes
         elif preterida is None:
             partes.append(f"rota via AS {antes.vizinho} descartada")
@@ -150,9 +143,6 @@ def _explicar_escolha(depois: Rota | None, preterida: Rota | None) -> str:
     return texto
 
 
-# ----- Formatação em texto -----
-
-
 def formatar_as_path(as_path: tuple[int, ...]) -> str:
     return " ".join(map(str, as_path))
 
@@ -167,7 +157,6 @@ def formatar_rota(rota: Rota | None) -> str:
 
 
 def formatar_tabela(cabecalho: tuple[str, ...], linhas: list[tuple[str, ...]]) -> str:
-    """Alinha as colunas pela célula mais larga."""
     larguras = [max(map(len, coluna)) for coluna in zip(cabecalho, *linhas, strict=True)]
     separador = "-+-".join("-" * largura for largura in larguras)
     texto = [" | ".join(celula.ljust(largura)
@@ -177,7 +166,6 @@ def formatar_tabela(cabecalho: tuple[str, ...], linhas: list[tuple[str, ...]]) -
 
 
 def formatar_loc_ribs(tabelas: TabelasRotas) -> str:
-    """Melhor rota de cada AS, para exibir o estado da rede."""
     return formatar_tabela(
         ("AS", "Prefixo", "Melhor rota (AS_PATH)"),
         [(str(asn), prefixo, formatar_rota(rota))

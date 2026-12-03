@@ -1,14 +1,4 @@
-"""Demonstração do fluxo completo de integração (Parte 8).
-
-Percorre cadastro, conexões, prefixos, anúncio, tabela de rotas, falha de
-enlace, restauração, política e retirada — tudo pela interface.
-
-Execute:
-
-    python3 demo_fluxo_completo.py
-"""
-
-from interface_bgp import InterfaceBGP
+from bgp.parte8_interface.interface_bgp import InterfaceBGP
 
 P = "192.168.1.0/24"
 

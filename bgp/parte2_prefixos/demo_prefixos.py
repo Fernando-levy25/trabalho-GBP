@@ -1,11 +1,8 @@
-"""Demonstração da parte 2: cadastro, anúncio e retirada de prefixos."""
+from bgp.parte1_cadastro_as.cadastro_as import ErroAS, GerenciadorAS
+from bgp.parte3_propagacao.motor_bgp_provisorio import RedeBGP
+from bgp.parte2_prefixos.prefixos_anuncios import GerenciadorPrefixos
+from bgp.parte7_falhas_politicas.relatorio_mudancas import formatar_loc_ribs, tirar_snapshot
 
-from cadastro_as import ErroAS, GerenciadorAS
-from motor_bgp_provisorio import RedeBGP
-from prefixos_anuncios import GerenciadorPrefixos
-from relatorio_mudancas import formatar_loc_ribs, tirar_snapshot
-
-# Cenário do enunciado: AS 100 - AS 200 - AS 300
 cadastro = GerenciadorAS()
 cadastro.cadastrar_as(100, "Provedor A")
 cadastro.cadastrar_as(200, "Provedor B")

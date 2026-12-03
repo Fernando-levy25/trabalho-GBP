@@ -1,19 +1,18 @@
 import unittest
 
-from cadastro_as import ASNaoEncontradoError, ErroAS, GerenciadorAS
-from falhas_politicas import derrubar_conexao, retirar_prefixo
-from motor_bgp_provisorio import RedeBGP
-from prefixos_anuncios import (
+from bgp.parte1_cadastro_as.cadastro_as import ASNaoEncontradoError, ErroAS, GerenciadorAS
+from bgp.parte7_falhas_politicas.falhas_politicas import derrubar_conexao, retirar_prefixo
+from bgp.parte3_propagacao.motor_bgp_provisorio import RedeBGP
+from bgp.parte2_prefixos.prefixos_anuncios import (
     ANUNCIADO, NAO_ANUNCIADO, RETIRADO, AnuncioInvalidoError, ErroPrefixo,
     GerenciadorPrefixos, PrefixoDuplicadoError, PrefixoInvalidoError,
     PrefixoNaoEncontradoError)
-from relatorio_mudancas import TipoMudanca
+from bgp.parte7_falhas_politicas.relatorio_mudancas import TipoMudanca
 
 P = "192.168.1.0/24"
 
 
 class TestPrefixos(unittest.TestCase):
-    """Cenário do enunciado: AS 100 - AS 200 - AS 300."""
 
     def setUp(self):
         self.cadastro = GerenciadorAS()
@@ -24,7 +23,6 @@ class TestPrefixos(unittest.TestCase):
         self.bgp = RedeBGP(self.cadastro)
         self.p = GerenciadorPrefixos(self.bgp)
 
-    # ----- Cadastro -----
 
     def test_cadastra_valido(self):
         pre = self.p.cadastrar_prefixo(P, 100)
@@ -74,7 +72,6 @@ class TestPrefixos(unittest.TestCase):
                           (200, "192.168.1.0/24")])
         self.assertEqual(len(self.p.listar_prefixos(100)), 2)
 
-    # ----- Anúncio: o motor propaga de verdade -----
 
     def test_anunciar_propaga_pelos_vizinhos(self):
         self.p.cadastrar_prefixo(P, 100)
@@ -101,7 +98,6 @@ class TestPrefixos(unittest.TestCase):
         with self.assertRaises(AnuncioInvalidoError):
             self.p.anunciar(P, 100)
 
-    # ----- Retirada -----
 
     def test_retirar_remove_a_rota_dos_outros_as(self):
         self.p.cadastrar_prefixo(P, 100)
@@ -139,7 +135,6 @@ class TestPrefixos(unittest.TestCase):
         retirar_prefixo(self.bgp, 100, P)
         self.assertEqual(self.p.buscar_prefixo(P, 100).situacao, RETIRADO)
 
-    # ----- Exclusão -----
 
     def test_excluir_prefixo_anunciado_retira_antes(self):
         self.p.cadastrar_prefixo(P, 100)
@@ -169,7 +164,6 @@ class TestPrefixos(unittest.TestCase):
         self.assertEqual([x.asn_origem for x in self.p.listar_prefixos()], [200])
         self.assertIsNone(self.bgp.melhor_rota(300, "10.0.0.0/8"))
 
-    # ----- Com falha de enlace (parte 7) -----
 
     def test_anuncio_com_enlace_derrubado_nao_chega_ao_outro_lado(self):
         derrubar_conexao(self.bgp, 200, 300)
