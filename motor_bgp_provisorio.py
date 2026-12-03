@@ -10,9 +10,8 @@ from enum import Enum
 from ipaddress import ip_network
 
 from cadastro_as import ErroAS, GerenciadorAS
+from atributos_rota import Anuncio, LOCAL_PREF_PADRAO, MED_PADRAO, Rota
 
-LOCAL_PREF_PADRAO = 100
-MED_PADRAO = 0
 # Algumas combinações de LOCAL_PREF oscilam para sempre; o limite as interrompe.
 MAX_RODADAS = 50
 
@@ -21,42 +20,12 @@ class PrefixoInvalidoError(ErroAS):
     """O texto informado não é um prefixo IP em notação CIDR."""
 
 
-# ----- Partes 2 e 4: prefixos, anúncios e atributos -----
-
-
 def normalizar_prefixo(prefixo: str) -> str:
     """Valida o prefixo e devolve sua forma canônica."""
     try:
         return str(ip_network(prefixo))
     except ValueError as erro:
         raise PrefixoInvalidoError(f"Prefixo inválido: {prefixo!r}") from erro
-
-
-@dataclass(frozen=True)
-class Anuncio:
-    """Atributos que viajam entre AS. LOCAL_PREF não existe aqui de propósito."""
-
-    prefixo: str
-    as_path: tuple[int, ...]
-    next_hop: int
-    med: int
-
-
-@dataclass(frozen=True)
-class Rota:
-    """Rota vista por um AS, já com a política de entrada (LOCAL_PREF) aplicada."""
-
-    prefixo: str
-    as_path: tuple[int, ...]
-    next_hop: int
-    med: int
-    vizinho: int | None  # None: prefixo originado pelo próprio AS
-    local_pref: int
-
-    def mesmo_caminho(self, outra: "Rota | None") -> bool:
-        """Ignora LOCAL_PREF e MED: diz se o tráfego segue pelo mesmo caminho."""
-        return outra is not None and (
-            (self.vizinho, self.as_path) == (outra.vizinho, outra.as_path))
 
 
 # ----- Parte 5: seleção da melhor rota -----

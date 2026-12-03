@@ -163,7 +163,7 @@ def formatar_rota(rota: Rota | None) -> str:
     if rota.vizinho is None:
         return "local"
     return (f"{formatar_as_path(rota.as_path)} "
-            f"[LP {rota.local_pref}, MED {rota.med}]")
+            f"[NH {rota.next_hop}, LP {rota.local_pref}, MED {rota.med}]")
 
 
 def formatar_tabela(cabecalho: tuple[str, ...], linhas: list[tuple[str, ...]]) -> str:
@@ -189,8 +189,10 @@ def _formatar_entrega(entrega: Entrega) -> str:
     mensagem = entrega.mensagem
     texto = (f"AS {mensagem.remetente} → AS {mensagem.destinatario}  "
              f"{mensagem.tipo.value} {mensagem.prefixo}")
-    if mensagem.as_path:
-        texto += f" AS_PATH {formatar_as_path(mensagem.as_path)}"
+    if mensagem.anuncio is not None:
+        texto += f" AS_PATH {formatar_as_path(mensagem.anuncio.as_path)}"
+        texto += f" NEXT_HOP {mensagem.anuncio.next_hop}"
+        texto += f" MED {mensagem.anuncio.med}"
     texto += f": {entrega.resultado.value}"
     if entrega.melhor_antes != entrega.melhor_depois:
         texto += (f" ({formatar_rota(entrega.melhor_antes)}"
